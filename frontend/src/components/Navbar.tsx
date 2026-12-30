@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/dashboard", label: "Overview" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/performance", label: "Performance" },
   { href: "/tax", label: "Tax" },
@@ -20,24 +20,30 @@ export default function Navbar() {
   const { logout } = useAuth();
 
   return (
-    <nav className="bg-white border-b border-gray-200">
+    <nav className="border-b border-sand-200 bg-cream-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex">
-            <div className="flex-shrink-0 flex items-center">
-              <Link href="/dashboard" className="text-xl font-bold text-blue-600">
-                PIT
-              </Link>
-            </div>
-            <div className="ml-10 flex space-x-4">
+        <div className="flex justify-between h-14">
+          <div className="flex items-center gap-8">
+            <Link href="/dashboard" className="flex items-center gap-2">
+              <div className="w-7 h-7 bg-forest-700 rounded-md flex items-center justify-center">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M2 12L5 6L8 8L12 2" stroke="#E8EDE9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <span className="font-semibold text-forest-800 text-sm tracking-tight">PIT</span>
+              <span className="text-sand-300 text-sm">|</span>
+              <span className="text-sm text-sand-400">Portfolio tracker</span>
+            </Link>
+
+            <div className="flex items-center gap-1">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
+                  className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
                     pathname === item.href
-                      ? "border-blue-500 text-gray-900"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                      ? "text-forest-800 font-medium bg-sand-100"
+                      : "text-sand-400 hover:text-forest-700 hover:bg-sand-100/50"
                   }`}
                 >
                   {item.label}
@@ -45,10 +51,15 @@ export default function Navbar() {
               ))}
             </div>
           </div>
-          <div className="flex items-center">
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-sand-200 bg-white text-sm text-forest-700">
+              <span className="w-2 h-2 rounded-full bg-sage-400" />
+              Sample portfolio
+            </div>
             <button
               onClick={logout}
-              className="text-sm text-gray-500 hover:text-gray-700"
+              className="text-sm text-sand-400 hover:text-forest-700 transition-colors"
             >
               Sign out
             </button>

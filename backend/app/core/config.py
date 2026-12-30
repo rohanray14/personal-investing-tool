@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     schwab_client_secret: str = ""
     schwab_redirect_uri: str = "http://localhost:3000/api/auth/schwab/callback"
     encryption_key: str = "change-me-32-byte-key-for-tokens"
+    anthropic_api_key: str = ""
 
     class Config:
         env_file = ".env"

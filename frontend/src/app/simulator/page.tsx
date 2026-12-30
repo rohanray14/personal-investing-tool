@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api, type SimulatedTrade, type SimulationResult } from "@/lib/api";
 import Navbar from "@/components/Navbar";
@@ -14,12 +15,46 @@ interface TradeRow {
 }
 
 export default function SimulatorPage() {
+  return (
+    <Suspense fallback={<div className="p-8">Loading...</div>}>
+      <SimulatorInner />
+    </Suspense>
+  );
+}
+
+function SimulatorInner() {
   const { isLoading } = useAuth();
+  const searchParams = useSearchParams();
+
   const [trades, setTrades] = useState<TradeRow[]>([
     { ticker: "", action: "buy", quantity: "", price: "" },
   ]);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
+
+  // Pre-populate trades from URL (from Performance rebalance suggestions)
+  useEffect(() => {
+    const prefillParam = searchParams.get("prefill");
+    if (!prefillParam) return;
+
+    try {
+      const parsed = JSON.parse(prefillParam) as { ticker: string; action: string; amount: number }[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const rows: TradeRow[] = parsed.map((t) => ({
+          ticker: t.ticker,
+          action: t.action,
+          quantity: "",
+          price: String(t.amount),
+        }));
+        setTrades(rows);
+        setPrefilled(true);
+      }
+    } catch {
+      // Invalid prefill param, ignore
+    }
+  }, [searchParams]);
 
   const addRow = () => {
     setTrades([...trades, { ticker: "", action: "buy", quantity: "", price: "" }]);
@@ -40,6 +75,7 @@ export default function SimulatorPage() {
     if (valid.length === 0) return;
 
     setRunning(true);
+    setError(null);
     try {
       const simTrades: SimulatedTrade[] = valid.map((t) => ({
         ticker: t.ticker.toUpperCase(),
@@ -50,7 +86,7 @@ export default function SimulatorPage() {
       const res = await api.simulate(simTrades);
       setResult(res);
     } catch {
-      // handle error
+      setError("Simulation failed. Check your inputs and try again.");
     } finally {
       setRunning(false);
     }
@@ -68,9 +104,18 @@ export default function SimulatorPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-6">What-If Simulator</h1>
 
+        {/* Prefill notice */}
+        {prefilled && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-4">
+            <p className="text-sm text-blue-800">
+              Pre-filled from rebalance suggestions. Add quantities and prices, then run the simulation.
+            </p>
+          </div>
+        )}
+
         {/* Trade input */}
-        <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
-          <h3 className="font-medium text-gray-900 mb-4">Hypothetical Trades</h3>
+        <div className="bg-white rounded-lg border p-5 mb-6">
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Hypothetical Trades</h3>
           <div className="space-y-3">
             {trades.map((t, i) => (
               <div key={i} className="flex gap-3 items-center">
@@ -132,22 +177,29 @@ export default function SimulatorPage() {
           </div>
         </div>
 
+        {/* Error state */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-center">
+            <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
         {/* Results */}
         {result && (
           <>
             {/* Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <div className="bg-white p-5 rounded-lg shadow-sm border">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-white px-5 py-4 rounded-lg border">
                 <p className="text-xs text-gray-500">Before</p>
                 <p className="text-xl font-bold">{fmt(result.before.total_market_value)}</p>
                 <p className="text-sm text-gray-500">Drift: {fmtPct(result.drift_before)}</p>
               </div>
-              <div className="bg-white p-5 rounded-lg shadow-sm border">
+              <div className="bg-white px-5 py-4 rounded-lg border">
                 <p className="text-xs text-gray-500">After</p>
                 <p className="text-xl font-bold">{fmt(result.after.total_market_value)}</p>
                 <p className="text-sm text-gray-500">Drift: {fmtPct(result.drift_after)}</p>
               </div>
-              <div className="bg-white p-5 rounded-lg shadow-sm border">
+              <div className="bg-white px-5 py-4 rounded-lg border">
                 <p className="text-xs text-gray-500">Impact</p>
                 <p className={`text-xl font-bold ${result.improvement ? "text-green-600" : "text-red-600"}`}>
                   {result.improvement ? "Improved" : "Worsened"} Alignment
@@ -160,7 +212,7 @@ export default function SimulatorPage() {
             </div>
 
             {/* Before/After Charts */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div>
                 <h3 className="text-sm font-medium text-gray-500 mb-3">Before</h3>
                 <div className="grid grid-cols-1 gap-4">
@@ -178,23 +230,23 @@ export default function SimulatorPage() {
             </div>
 
             {/* Trade details */}
-            <div className="bg-white rounded-lg shadow-sm border">
-              <div className="px-6 py-4 border-b">
-                <h3 className="font-medium text-gray-900">Trade Details</h3>
+            <div className="bg-white rounded-lg border">
+              <div className="px-5 py-3 border-b">
+                <h3 className="text-sm font-medium text-gray-700">Trade Details</h3>
               </div>
               <div className="divide-y">
                 {result.trades.map((t, i) => (
-                  <div key={i} className="px-6 py-3 flex justify-between items-center">
+                  <div key={i} className="px-5 py-2.5 flex justify-between items-center">
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                         t.action === "buy" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
                       }`}>
                         {t.action.toUpperCase()}
                       </span>
-                      <span className="font-medium">{t.ticker}</span>
+                      <span className="font-medium text-sm">{t.ticker}</span>
                       <span className="text-gray-500 text-sm">{t.quantity} @ {fmt(t.price)}</span>
                     </div>
-                    <span className="font-medium">{fmt(t.value)}</span>
+                    <span className="font-medium text-sm">{fmt(t.value)}</span>
                   </div>
                 ))}
               </div>

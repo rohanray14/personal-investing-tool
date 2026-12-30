@@ -149,7 +149,17 @@ export default function SettingsPage() {
 
         <div className="bg-white rounded-lg shadow-sm border p-6">
           <h2 className="text-lg font-medium text-gray-900 mb-4">Broker Connections</h2>
-          <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+          <button
+            onClick={async () => {
+              try {
+                const { redirect_url } = await api.getSchwabConnectUrl();
+                window.location.href = redirect_url;
+              } catch {
+                alert("Failed to start Schwab connection. Check your API credentials.");
+              }
+            }}
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+          >
             Connect Schwab
           </button>
         </div>

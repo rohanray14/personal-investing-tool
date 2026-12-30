@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.api import (
     auth, accounts, holdings, portfolio, risk_profile, watchlist,
     alerts, orders, broker_oauth, drift, zones, tax, performance,
-    consolidation, simulator, news, automation, search,
+    consolidation, simulator, news, automation, search, chat,
 )
 
 
@@ -57,6 +57,9 @@ app.include_router(zones.router, prefix="/api/zones", tags=["zones"])
 
 # Tax
 app.include_router(tax.router, prefix="/api/tax", tags=["tax"])
+
+# AI Chat
+app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 
 
 @app.get("/api/health")
