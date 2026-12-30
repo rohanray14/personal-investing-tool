@@ -163,7 +163,7 @@ async def chat_portfolio(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Portfolio advisor chat with full context."""
+    """Portfolio advisor chat with full context, streamed via SSE."""
     client = get_client()
 
     # Load portfolio context
@@ -171,15 +171,27 @@ async def chat_portfolio(
 
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
 
-    response = client.messages.create(
-        model="claude-sonnet-4-20250514",
-        max_tokens=1024,
-        system=PORTFOLIO_SYSTEM + "\n\n" + context,
-        messages=messages,
-    )
+    def generate():
+        with client.messages.stream(
+            model="claude-sonnet-4-20250514",
+            max_tokens=1024,
+            system=PORTFOLIO_SYSTEM + "\n\n" + context,
+            messages=messages,
+        ) as stream:
+            for text in stream.text_stream:
+                # SSE format: each chunk is a data line
+                escaped = json.dumps(text)
+                yield f"data: {escaped}\n\n"
+        yield "data: [DONE]\n\n"
 
-    text = response.content[0].text
-    return {"role": "assistant", "content": text}
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/has-profile")

@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api import (
     auth, accounts, holdings, portfolio, risk_profile, watchlist,
-    alerts, orders, broker_oauth, drift, zones, tax, performance,
-    consolidation, simulator, news, automation, search, chat,
+    alerts, orders, broker_oauth, snaptrade_oauth, drift, zones, tax,
+    performance, consolidation, simulator, news, automation, search, chat,
 )
 
 
@@ -33,6 +33,7 @@ app.add_middleware(
 # Auth & core
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(broker_oauth.router, prefix="/api/broker", tags=["broker"])
+app.include_router(snaptrade_oauth.router, prefix="/api/snaptrade", tags=["snaptrade"])
 app.include_router(accounts.router, prefix="/api/accounts", tags=["accounts"])
 app.include_router(holdings.router, prefix="/api/holdings", tags=["holdings"])
 app.include_router(search.router, prefix="/api/search", tags=["search"])

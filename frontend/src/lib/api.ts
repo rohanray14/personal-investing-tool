@@ -43,6 +43,21 @@ export const api = {
   disconnectBroker: (id: string) =>
     request<{ status: string }>(`/api/broker/connections/${id}`, { method: "DELETE" }),
 
+  // SnapTrade
+  getSnapTradeBrokerages: () => request<SnapTradeBrokerage[]>("/api/snaptrade/supported-brokerages"),
+  getSnapTradeConnectUrl: (brokerage?: string) =>
+    request<{ redirect_url: string }>("/api/snaptrade/connect", {
+      method: "POST",
+      body: JSON.stringify({ brokerage: brokerage || null }),
+    }),
+  confirmSnapTradeConnection: () =>
+    request<{ status: string; broker: string; connection_id: string }>("/api/snaptrade/callback", {
+      method: "POST",
+    }),
+  getSnapTradeAccounts: () => request<SnapTradeAccount[]>("/api/snaptrade/accounts"),
+  disconnectSnapTrade: () =>
+    request<{ status: string }>("/api/snaptrade/disconnect", { method: "DELETE" }),
+
   // Accounts
   getAccounts: () => request<AccountSummary>("/api/accounts/"),
   syncAccounts: () =>
@@ -492,4 +507,21 @@ export interface SearchResult {
   market_cap: string | null;
   style: string | null;
   is_held: boolean;
+}
+
+export interface SnapTradeBrokerage {
+  id: string;
+  name: string;
+  slug: string;
+  enabled: boolean;
+  maintenance_mode: boolean;
+  allows_trading: boolean;
+}
+
+export interface SnapTradeAccount {
+  id: string;
+  brokerage: string;
+  name: string;
+  type: string;
+  number: string;
 }

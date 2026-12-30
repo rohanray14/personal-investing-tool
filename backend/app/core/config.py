@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     schwab_redirect_uri: str = "http://localhost:3000/api/auth/schwab/callback"
     encryption_key: str = "change-me-32-byte-key-for-tokens"
     anthropic_api_key: str = ""
+    snaptrade_client_id: str = ""
+    snaptrade_consumer_key: str = ""
 
     class Config:
         env_file = ".env"

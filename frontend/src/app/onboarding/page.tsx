@@ -25,7 +25,6 @@ export default function OnboardingPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Kick off the conversation
   useEffect(() => {
     if (!isLoading && !started) {
       setStarted(true);
@@ -82,7 +81,6 @@ export default function OnboardingPage() {
 
       setMessages([...updatedMessages, assistantMsg]);
 
-      // Check if onboarding is complete (JSON block in response)
       const jsonMatch = data.content.match(/```json\s*([\s\S]*?)\s*```/);
       if (jsonMatch) {
         try {
@@ -116,7 +114,6 @@ export default function OnboardingPage() {
         body: JSON.stringify(profile),
       });
       if (res.ok) {
-        // Brief pause so user can read the summary
         setTimeout(() => {
           router.push("/dashboard");
         }, 3000);
@@ -138,11 +135,19 @@ export default function OnboardingPage() {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col">
+    <div className="min-h-screen bg-navy flex flex-col">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-700/50">
-        <h1 className="text-lg font-semibold text-white">Welcome to your investing tool</h1>
-        <p className="text-sm text-slate-400">Let&apos;s build your personalized investment strategy</p>
+      <div className="px-6 py-4 border-b border-navy-mid/50">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 bg-blue-steel rounded-lg flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 11L4.5 5.5L7.5 7.5L12 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <span className="font-bold text-white text-sm">PIT</span>
+        </div>
+        <h1 className="text-lg font-semibold text-white mt-3">Welcome to your investing tool</h1>
+        <p className="text-sm text-blue-pale">Let&apos;s build your personalized investment strategy</p>
       </div>
 
       {/* Chat area */}
@@ -156,11 +161,10 @@ export default function OnboardingPage() {
               <div
                 className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "bg-blue-600 text-white rounded-br-md"
-                    : "bg-slate-700/80 text-slate-100 rounded-bl-md"
+                    ? "bg-blue-steel text-white rounded-br-md"
+                    : "bg-navy-mid/80 text-blue-pale rounded-bl-md"
                 }`}
               >
-                {/* Strip JSON block from display */}
                 {msg.content.replace(/```json[\s\S]*?```/, "").trim()}
               </div>
             </div>
@@ -168,11 +172,11 @@ export default function OnboardingPage() {
 
           {sending && (
             <div className="flex justify-start">
-              <div className="bg-slate-700/80 rounded-2xl rounded-bl-md px-4 py-3">
+              <div className="bg-navy-mid/80 rounded-2xl rounded-bl-md px-4 py-3">
                 <div className="flex space-x-1.5">
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                  <div className="w-2 h-2 bg-blue-pale/50 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                  <div className="w-2 h-2 bg-blue-pale/50 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                  <div className="w-2 h-2 bg-blue-pale/50 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
                 </div>
               </div>
             </div>
@@ -180,7 +184,7 @@ export default function OnboardingPage() {
 
           {saving && (
             <div className="flex justify-center">
-              <div className="bg-emerald-600/20 border border-emerald-500/30 rounded-xl px-6 py-3 text-sm text-emerald-300">
+              <div className="bg-accent-green/20 border border-accent-green/30 rounded-xl px-6 py-3 text-sm text-accent-green">
                 Setting up your profile... Redirecting to dashboard.
               </div>
             </div>
@@ -191,7 +195,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Input */}
-      <div className="border-t border-slate-700/50 px-4 py-4">
+      <div className="border-t border-navy-mid/50 px-4 py-4">
         <div className="max-w-2xl mx-auto flex gap-3">
           <input
             type="text"
@@ -200,12 +204,12 @@ export default function OnboardingPage() {
             onKeyDown={handleKeyDown}
             placeholder={sending ? "Thinking..." : "Type your answer..."}
             disabled={sending || saving}
-            className="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+            className="flex-1 bg-navy-mid border border-navy-light/30 rounded-xl px-4 py-3 text-sm text-white placeholder-blue-pale/50 focus:outline-none focus:border-blue-steel focus:ring-1 focus:ring-blue-steel disabled:opacity-50"
           />
           <button
             onClick={sendMessage}
             disabled={!input.trim() || sending || saving}
-            className="px-5 py-3 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 transition-colors"
+            className="px-5 py-3 bg-blue-steel text-white rounded-xl text-sm font-semibold hover:bg-blue-light disabled:opacity-40 transition-colors"
           >
             Send
           </button>
