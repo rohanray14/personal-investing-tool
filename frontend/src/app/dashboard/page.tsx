@@ -168,7 +168,7 @@ export default function DashboardPage() {
 
           {/* Drift Alert */}
           {drift && drift.needs_rebalance && (
-            <div className="bg-accent-amber-bg border border-accent-amber/20 rounded-btn px-4 py-3 mb-4">
+            <a href="/drift" className="block bg-accent-amber-bg border border-accent-amber/20 rounded-btn px-4 py-3 mb-4 hover:border-accent-amber/40 transition-colors">
               <div className="flex items-start gap-2">
                 <svg className="w-4 h-4 text-accent-amber mt-0.5 shrink-0" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2" />
@@ -177,11 +177,11 @@ export default function DashboardPage() {
                 <div>
                   <p className="text-sm font-medium text-accent-amber">Allocation drift detected</p>
                   <p className="text-xs text-accent-amber/80">
-                    Maximum drift from target: <span className="font-semibold font-mono">{fmtPct(drift.max_drift)}</span>.
+                    Maximum drift from target: <span className="font-semibold font-mono">{fmtPct(drift.max_drift)}</span>. Click to view details.
                   </p>
                 </div>
               </div>
-            </div>
+            </a>
           )}
 
           <a

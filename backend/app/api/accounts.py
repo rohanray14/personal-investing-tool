@@ -7,6 +7,7 @@ from app.core.auth import get_current_user
 from app.models.user import User
 from app.models.account import Account
 from app.schemas.account import AccountResponse, AccountSummary
+from app.services.account_sync import sync_all_accounts
 
 router = APIRouter()
 
@@ -35,5 +36,5 @@ async def sync_accounts(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    # TODO: trigger broker sync via Celery task
-    return {"status": "sync_queued"}
+    results = await sync_all_accounts(user.id, db)
+    return {"status": "completed", "results": results}

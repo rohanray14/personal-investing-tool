@@ -37,12 +37,13 @@ function PortfolioInner() {
   const [allHoldings, setAllHoldings] = useState<Holding[]>([]);
   const [accounts, setAccounts] = useState<AccountSummary | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [selectedHolding, setSelectedHolding] = useState<Holding | null>(null);
 
   const accountId = searchParams.get("account_id") || "";
   const styleFilter = searchParams.get("style") || "";
   const capFilter = searchParams.get("cap") || "";
   const sectorFilter = searchParams.get("sector") || "";
-  const search = searchParams.get("q") || "";
+  const search = searchParams.get("q") || searchParams.get("ticker") || "";
   const sortKey = (searchParams.get("sort") as SortKey) || "ticker";
   const sortDir = (searchParams.get("dir") as SortDir) || "asc";
 
@@ -318,7 +319,11 @@ function PortfolioInner() {
               </thead>
               <tbody className="divide-y divide-surface-divider">
                 {filtered.map((h) => (
-                  <tr key={h.id} className="hover:bg-surface-raised transition-colors">
+                  <tr
+                    key={h.id}
+                    className="hover:bg-surface-raised transition-colors cursor-pointer"
+                    onClick={() => setSelectedHolding(h)}
+                  >
                     <td className="px-4 py-3 font-semibold text-text-primary text-sm">{h.ticker}</td>
                     <td className="px-4 py-3 text-right text-text-secondary text-sm font-mono">{h.quantity}</td>
                     <td className="px-4 py-3 text-right text-text-secondary text-sm font-mono">{fmt(h.avg_cost_basis)}</td>
@@ -338,6 +343,113 @@ function PortfolioInner() {
             </table>
           </div>
         </>
+      )}
+
+      {/* Holding Detail Modal */}
+      {selectedHolding && (
+        <div
+          className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+          onClick={() => setSelectedHolding(null)}
+        >
+          <div
+            className="bg-white rounded-card shadow-xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-xl font-bold text-text-primary font-mono">{selectedHolding.ticker}</h3>
+                <p className="text-sm text-text-muted">
+                  {accountName(selectedHolding.account_id)}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedHolding(null)}
+                className="w-8 h-8 rounded-btn bg-surface-fog flex items-center justify-center hover:bg-surface-divider"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M3 3l8 8M11 3l-8 8" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mb-5">
+              <div>
+                <span className="text-xs text-text-muted">Quantity</span>
+                <p className="text-sm font-semibold text-text-primary font-mono">{selectedHolding.quantity}</p>
+              </div>
+              <div>
+                <span className="text-xs text-text-muted">Current Price</span>
+                <p className="text-sm font-semibold text-text-primary font-mono">{fmt(selectedHolding.current_price)}</p>
+              </div>
+              <div>
+                <span className="text-xs text-text-muted">Avg Cost Basis</span>
+                <p className="text-sm font-semibold text-text-primary font-mono">{fmt(selectedHolding.avg_cost_basis)}</p>
+              </div>
+              <div>
+                <span className="text-xs text-text-muted">Market Value</span>
+                <p className="text-sm font-semibold text-text-primary font-mono">{fmt(selectedHolding.market_value)}</p>
+              </div>
+              <div>
+                <span className="text-xs text-text-muted">Unrealized Gain/Loss</span>
+                <p className={`text-sm font-semibold font-mono ${
+                  selectedHolding.unrealized_gain >= 0 ? "text-accent-green" : "text-accent-red"
+                }`}>
+                  {selectedHolding.unrealized_gain >= 0 ? "+" : ""}{fmt(selectedHolding.unrealized_gain)}
+                </p>
+              </div>
+              <div>
+                <span className="text-xs text-text-muted">Return</span>
+                <p className={`text-sm font-semibold font-mono ${
+                  selectedHolding.unrealized_gain_pct >= 0 ? "text-accent-green" : "text-accent-red"
+                }`}>
+                  {selectedHolding.unrealized_gain_pct >= 0 ? "+" : ""}{fmtPct(selectedHolding.unrealized_gain_pct)}
+                </p>
+              </div>
+            </div>
+
+            {/* Classification */}
+            <div className="border-t border-surface-divider pt-4 mb-4">
+              <span className="text-xs font-medium text-text-muted uppercase tracking-wide">Classification</span>
+              <div className="flex gap-2 mt-2">
+                {selectedHolding.style && (
+                  <span className="px-2.5 py-1 rounded-chip bg-surface-fog text-text-secondary text-xs capitalize">
+                    {selectedHolding.style}
+                  </span>
+                )}
+                {selectedHolding.market_cap && (
+                  <span className="px-2.5 py-1 rounded-chip bg-surface-fog text-text-secondary text-xs capitalize">
+                    {selectedHolding.market_cap} cap
+                  </span>
+                )}
+                {selectedHolding.sector && (
+                  <span className="px-2.5 py-1 rounded-chip bg-surface-fog text-text-secondary text-xs capitalize">
+                    {selectedHolding.sector}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-3">
+              <a
+                href={`/tax?ticker=${selectedHolding.ticker}`}
+                className="flex-1 text-center px-4 py-2 bg-surface-fog text-text-primary text-sm font-medium rounded-btn hover:bg-surface-divider transition-colors"
+              >
+                Tax Impact
+              </a>
+              <a
+                href={`/simulator?trades=${encodeURIComponent(JSON.stringify([{
+                  ticker: selectedHolding.ticker, action: "sell",
+                  quantity: selectedHolding.quantity,
+                  price: selectedHolding.current_price,
+                }]))}`}
+                className="flex-1 text-center px-4 py-2 bg-navy text-white text-sm font-medium rounded-btn hover:bg-navy-mid transition-colors"
+              >
+                Simulate Sell
+              </a>
+            </div>
+          </div>
+        </div>
       )}
     </PageShell>
   );

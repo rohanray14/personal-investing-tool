@@ -105,7 +105,7 @@ async def chat_onboarding(
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=1024,
         system=ONBOARDING_SYSTEM,
         messages=messages,
@@ -173,7 +173,7 @@ async def chat_portfolio(
 
     def generate():
         with client.messages.stream(
-            model="claude-sonnet-4-20250514",
+            model="claude-sonnet-4-6",
             max_tokens=1024,
             system=PORTFOLIO_SYSTEM + "\n\n" + context,
             messages=messages,
