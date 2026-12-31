@@ -93,11 +93,29 @@ async def list_connections(
         select(BrokerConnection).where(BrokerConnection.user_id == user.id)
     )
     connections = result.scalars().all()
+
+    # Determine can_trade per connection from its accounts
+    from app.models.account import Account
+    acct_result = await db.execute(
+        select(Account.broker_connection_id, Account.can_trade).where(
+            Account.user_id == user.id
+        )
+    )
+    acct_rows = acct_result.all()
+    conn_can_trade: dict[str, bool] = {}
+    for conn_id, can_trade in acct_rows:
+        cid = str(conn_id)
+        if cid not in conn_can_trade:
+            conn_can_trade[cid] = can_trade
+        elif can_trade:
+            conn_can_trade[cid] = True
+
     return [
         {
             "id": str(c.id),
             "broker": c.broker,
             "status": c.status,
+            "can_trade": conn_can_trade.get(str(c.id), True),
             "created_at": c.created_at.isoformat(),
         }
         for c in connections

@@ -340,43 +340,7 @@ async def seed():
         # ── Stock Metadata (for search) ──
         # Clear existing metadata and re-seed
         await db.execute(text("DELETE FROM stock_metadata"))
-        stock_meta = [
-            # Holdings in demo portfolio
-            ("AAPL", "Apple Inc.", "technology", "Consumer Electronics", "large", "growth", 1.46, 32.5, 1.21),
-            ("MSFT", "Microsoft Corporation", "technology", "Software—Infrastructure", "large", "growth", 0.72, 37.8, 0.89),
-            ("JPM", "JPMorgan Chase & Co.", "financials", "Banks—Diversified", "large", "value", 2.35, 12.1, 1.15),
-            ("JNJ", "Johnson & Johnson", "health_care", "Drug Manufacturers", "large", "value", 3.05, 15.8, 0.55),
-            ("VTI", "Vanguard Total Stock Market ETF", "diversified", "ETF", "large", "hybrid", 1.32, None, 1.0),
-            ("AMZN", "Amazon.com Inc.", "consumer_discretionary", "Internet Retail", "large", "growth", 0.0, 62.4, 1.18),
-            ("XOM", "Exxon Mobil Corporation", "energy", "Oil & Gas Integrated", "large", "value", 3.42, 14.2, 0.85),
-            ("COST", "Costco Wholesale Corporation", "consumer_staples", "Discount Stores", "large", "growth", 0.53, 52.1, 0.78),
-            ("VGT", "Vanguard Information Technology ETF", "technology", "ETF", "large", "growth", 0.65, None, 1.12),
-            ("SCHD", "Schwab U.S. Dividend Equity ETF", "diversified", "ETF", "large", "value", 3.45, None, 0.82),
-            ("CRWD", "CrowdStrike Holdings Inc.", "technology", "Software—Infrastructure", "large", "growth", 0.0, 95.0, 1.35),
-            ("PLTR", "Palantir Technologies Inc.", "technology", "Software—Application", "mid", "growth", 0.0, 200.0, 1.65),
-            ("SQ", "Block Inc.", "financials", "Software—Infrastructure", "mid", "growth", 0.0, None, 1.78),
-            ("O", "Realty Income Corporation", "real_estate", "REIT—Retail", "mid", "value", 5.65, 40.2, 0.68),
-            ("INTC", "Intel Corporation", "technology", "Semiconductors", "large", "value", 1.56, None, 1.05),
-            # Watchlist items
-            ("NVDA", "NVIDIA Corporation", "technology", "Semiconductors", "large", "growth", 0.03, 65.0, 1.72),
-            ("GOOGL", "Alphabet Inc.", "technology", "Internet Content & Information", "large", "growth", 0.0, 25.8, 1.08),
-            ("V", "Visa Inc.", "financials", "Credit Services", "large", "growth", 0.75, 31.2, 0.95),
-            ("LLY", "Eli Lilly and Company", "health_care", "Drug Manufacturers", "large", "growth", 0.68, 115.0, 0.42),
-            # Additional popular stocks for search
-            ("TSLA", "Tesla Inc.", "consumer_discretionary", "Auto Manufacturers", "large", "growth", 0.0, 72.5, 1.95),
-            ("META", "Meta Platforms Inc.", "technology", "Internet Content & Information", "large", "growth", 0.35, 28.4, 1.22),
-            ("BRK.B", "Berkshire Hathaway Inc.", "financials", "Insurance—Diversified", "large", "value", 0.0, 9.5, 0.55),
-            ("UNH", "UnitedHealth Group Inc.", "health_care", "Healthcare Plans", "large", "growth", 1.42, 22.0, 0.68),
-            ("HD", "The Home Depot Inc.", "consumer_discretionary", "Home Improvement Retail", "large", "growth", 2.35, 25.5, 1.02),
-            ("PG", "Procter & Gamble Co.", "consumer_staples", "Household & Personal Products", "large", "value", 2.45, 26.8, 0.42),
-            ("DIS", "The Walt Disney Company", "communication_services", "Entertainment", "large", "hybrid", 0.0, 38.5, 1.15),
-            ("NFLX", "Netflix Inc.", "communication_services", "Entertainment", "large", "growth", 0.0, 45.2, 1.35),
-            ("AMD", "Advanced Micro Devices Inc.", "technology", "Semiconductors", "large", "growth", 0.0, 48.0, 1.65),
-            ("BA", "The Boeing Company", "industrials", "Aerospace & Defense", "large", "hybrid", 0.0, None, 1.42),
-            ("SPY", "SPDR S&P 500 ETF Trust", "diversified", "ETF", "large", "hybrid", 1.25, None, 1.0),
-            ("QQQ", "Invesco QQQ Trust", "technology", "ETF", "large", "growth", 0.55, None, 1.1),
-            ("VOO", "Vanguard S&P 500 ETF", "diversified", "ETF", "large", "hybrid", 1.30, None, 1.0),
-        ]
+        stock_meta = STOCK_METADATA
         for ticker, name, sector, industry, cap, style, div_yield, pe, beta in stock_meta:
             sm = StockMetadata(
                 ticker=ticker,

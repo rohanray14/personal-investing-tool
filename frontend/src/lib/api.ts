@@ -175,6 +175,7 @@ export interface BrokerConnection {
   id: string;
   broker: string;
   status: string;
+  can_trade: boolean;
   created_at: string;
 }
 
@@ -245,6 +246,23 @@ export interface RebalanceSuggestion {
   suggested_change: number;
   dimension: string;
   category: string;
+  account_name: string;
+  account_type: string;
+  account_id: string;
+  is_tax_advantaged: boolean;
+  estimated_tax: number;
+  tax_strategy: string;
+  lots_to_sell: {
+    lot_id: string;
+    acquired_date: string;
+    quantity: number;
+    cost_basis_per_share: number;
+    proceeds: number;
+    gain_loss: number;
+    is_long_term: boolean;
+    tax_impact: number;
+  }[];
+  wash_sale_warning: string;
 }
 
 export interface PerformanceReport {

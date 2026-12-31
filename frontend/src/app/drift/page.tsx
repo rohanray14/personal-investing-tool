@@ -17,7 +17,7 @@ export default function DriftPage() {
   const { isAuthenticated, isLoading } = useAuth();
   const [drift, setDrift] = useState<DriftReport | null>(null);
   const [suggestions, setSuggestions] = useState<RebalanceSuggestion[]>([]);
-  const [target, setTarget] = useState<TargetAllocation | null>(null);
+  const [, setTarget] = useState<TargetAllocation | null>(null);
   const [tab, setTab] = useState<DimensionTab>("all");
   const [error, setError] = useState<string | null>(null);
 
@@ -247,10 +247,28 @@ export default function DriftPage() {
           {suggestions.length > 0 && (
             <div className="bg-white rounded-card border border-surface-divider mt-6">
               <div className="px-6 py-5 border-b border-surface-divider">
-                <h3 className="text-subheading text-text-primary">Rebalance suggestions</h3>
-                <p className="text-caption text-text-muted mt-1">
-                  Specific trades to bring your portfolio back to target.
-                </p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-subheading text-text-primary">Rebalance suggestions</h3>
+                    <p className="text-caption text-text-muted mt-1">
+                      Tax-optimized trades to bring your portfolio back to target.
+                    </p>
+                  </div>
+                  {/* Tax impact summary */}
+                  {suggestions.some((s) => s.estimated_tax !== 0) && (
+                    <div className="text-right">
+                      <span className="text-xs text-text-muted">Est. tax impact</span>
+                      <p className={`text-sm font-mono font-semibold ${
+                        suggestions.reduce((sum, s) => sum + s.estimated_tax, 0) > 0
+                          ? "text-accent-red"
+                          : "text-accent-green"
+                      }`}>
+                        {suggestions.reduce((sum, s) => sum + s.estimated_tax, 0) > 0 ? "" : "-"}
+                        {fmt(Math.abs(suggestions.reduce((sum, s) => sum + s.estimated_tax, 0)))}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -258,14 +276,15 @@ export default function DriftPage() {
                     <tr className="text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                       <th className="px-6 py-3">Ticker</th>
                       <th className="px-6 py-3">Action</th>
+                      <th className="px-6 py-3">Account</th>
                       <th className="px-6 py-3">Reason</th>
-                      <th className="px-6 py-3 text-right">Current Value</th>
-                      <th className="px-6 py-3 text-right">Suggested Change</th>
+                      <th className="px-6 py-3 text-right">Change</th>
+                      <th className="px-6 py-3 text-right">Tax Impact</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-divider">
                     {suggestions.map((s, idx) => (
-                      <tr key={`${s.ticker}-${s.action}-${idx}`}>
+                      <tr key={`${s.ticker}-${s.action}-${idx}`} className={s.wash_sale_warning ? "bg-accent-amber-bg/20" : ""}>
                         <td className="px-6 py-3">
                           <span className="text-sm font-semibold text-text-primary font-mono">
                             {s.ticker}
@@ -283,10 +302,30 @@ export default function DriftPage() {
                           </span>
                         </td>
                         <td className="px-6 py-3">
-                          <span className="text-sm text-text-secondary">{s.reason}</span>
+                          <div>
+                            <span className="text-sm text-text-primary">{s.account_name || "—"}</span>
+                            {s.is_tax_advantaged && (
+                              <span className="ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-steel/10 text-blue-steel">
+                                TAX-FREE
+                              </span>
+                            )}
+                            {s.tax_strategy === "loss_harvest" && (
+                              <span className="ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent-green-bg text-accent-green">
+                                TLH
+                              </span>
+                            )}
+                          </div>
                         </td>
-                        <td className="px-6 py-3 text-right">
-                          <span className="text-sm font-mono text-text-primary">{fmt(s.current_value)}</span>
+                        <td className="px-6 py-3">
+                          <span className="text-sm text-text-secondary">{s.reason}</span>
+                          {s.wash_sale_warning && (
+                            <div className="flex items-center gap-1 mt-1">
+                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                <path d="M6 2L10 10H2L6 2Z" stroke="#F59E0B" strokeWidth="1" fill="none" />
+                              </svg>
+                              <span className="text-xs text-accent-amber">{s.wash_sale_warning}</span>
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-3 text-right">
                           <span
@@ -298,11 +337,54 @@ export default function DriftPage() {
                             {fmt(Math.abs(s.suggested_change))}
                           </span>
                         </td>
+                        <td className="px-6 py-3 text-right">
+                          {s.estimated_tax !== 0 ? (
+                            <span className={`text-sm font-mono ${
+                              s.estimated_tax > 0 ? "text-accent-red" : "text-accent-green"
+                            }`}>
+                              {s.estimated_tax > 0 ? "" : "-"}{fmt(Math.abs(s.estimated_tax))}
+                            </span>
+                          ) : s.is_tax_advantaged ? (
+                            <span className="text-xs text-text-muted">$0</span>
+                          ) : (
+                            <span className="text-xs text-text-muted">—</span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+
+              {/* Lot detail for sells with tax lots */}
+              {suggestions.some((s) => s.lots_to_sell && s.lots_to_sell.length > 0) && (
+                <div className="px-6 py-4 border-t border-surface-divider bg-surface-fog/30">
+                  <p className="text-xs font-medium text-text-muted uppercase tracking-wider mb-3">Tax lot detail</p>
+                  <div className="space-y-2">
+                    {suggestions
+                      .filter((s) => s.lots_to_sell && s.lots_to_sell.length > 0)
+                      .map((s, si) => (
+                        <div key={si} className="text-xs space-y-1">
+                          <span className="font-medium text-text-primary">{s.ticker}</span>
+                          {s.lots_to_sell.map((lot, li) => (
+                            <div key={li} className="flex items-center gap-4 ml-4 text-text-secondary">
+                              <span>{lot.quantity.toFixed(2)} shares</span>
+                              <span>acquired {lot.acquired_date}</span>
+                              <span>cost ${lot.cost_basis_per_share.toFixed(2)}/sh</span>
+                              <span className={lot.gain_loss >= 0 ? "text-accent-green" : "text-accent-red"}>
+                                {lot.gain_loss >= 0 ? "+" : ""}{fmt(lot.gain_loss)}
+                              </span>
+                              <span className={`px-1.5 py-0.5 rounded ${lot.is_long_term ? "bg-blue-steel/10 text-blue-steel" : "bg-accent-amber-bg text-accent-amber"}`}>
+                                {lot.is_long_term ? "LT" : "ST"}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
               <div className="px-6 py-4 border-t border-surface-divider">
                 <a
                   href={`/simulator?trades=${encodeURIComponent(JSON.stringify(suggestions.map((s) => ({

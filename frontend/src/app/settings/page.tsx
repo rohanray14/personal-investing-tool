@@ -183,9 +183,16 @@ function SettingsContent() {
                       Connected {new Date(conn.created_at).toLocaleDateString()}
                     </p>
                   </div>
-                  <span className="text-caption font-medium text-accent-green bg-accent-green-bg px-2.5 py-1 rounded-chip">
-                    Active
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {conn.can_trade === false && (
+                      <span className="text-caption font-medium text-accent-amber bg-accent-amber-bg px-2.5 py-1 rounded-chip">
+                        Read Only
+                      </span>
+                    )}
+                    <span className="text-caption font-medium text-accent-green bg-accent-green-bg px-2.5 py-1 rounded-chip">
+                      Active
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

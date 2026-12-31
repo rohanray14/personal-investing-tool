@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.auth import get_current_user
 from app.models.user import User
 from app.models.holding import Holding
+from app.models.account import Account
 from app.schemas.holding import PortfolioSummary
 
 router = APIRouter()
@@ -21,7 +22,12 @@ async def portfolio_summary(
     result = await db.execute(select(Holding).where(Holding.user_id == user.id))
     holdings = result.scalars().all()
 
-    total_mv = sum(float(h.market_value) for h in holdings)
+    # Include cash from accounts in total
+    acct_result = await db.execute(select(Account).where(Account.user_id == user.id))
+    accounts = acct_result.scalars().all()
+    total_cash = sum(float(a.cash_balance) for a in accounts)
+
+    total_mv = sum(float(h.market_value) for h in holdings) + total_cash
     total_gain = sum(float(h.unrealized_gain) for h in holdings)
     total_cost = sum(float(h.avg_cost_basis) * float(h.quantity) for h in holdings)
 

@@ -14,6 +14,7 @@ from app.core.security import encrypt_token
 from app.models.user import User
 from app.models.broker_connection import BrokerConnection
 from app.brokers.snaptrade import get_snaptrade_client
+from app.services.account_sync import sync_connection
 
 router = APIRouter()
 
@@ -142,7 +143,15 @@ async def snaptrade_callback(
     conn.status = "active"
     await db.commit()
 
-    return {"status": "connected", "broker": "snaptrade", "connection_id": str(conn.id)}
+    # Auto-sync accounts and positions after connecting
+    sync_result = await sync_connection(conn, db)
+
+    return {
+        "status": "connected",
+        "broker": "snaptrade",
+        "connection_id": str(conn.id),
+        "sync": sync_result,
+    }
 
 
 @router.get("/accounts")

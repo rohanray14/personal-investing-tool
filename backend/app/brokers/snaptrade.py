@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from snaptrade_client import SnapTrade, AuthMode
+from snaptrade_client import SnapTrade, CommercialApiKeyAuth
 
 from app.brokers.base import (
     BrokerAdapter,
@@ -16,8 +16,8 @@ from app.core.config import settings
 
 def get_snaptrade_client() -> SnapTrade:
     """Get a configured SnapTrade client."""
-    auth = AuthMode(
-        "personalApiKey",
+    auth = CommercialApiKeyAuth(
+        "commercialApiKey",
         consumer_key=settings.snaptrade_consumer_key,
         client_id=settings.snaptrade_client_id,
     )
@@ -33,58 +33,80 @@ class SnapTradeAdapter(BrokerAdapter):
         self._client = get_snaptrade_client()
 
     async def get_accounts(self) -> list[BrokerAccount]:
-        response = self._client.account_information.list_user_accounts(
+        response = self._client.account_information.list_all_user_accounts(
             user_id=self._user_id,
             user_secret=self._user_secret,
         )
 
+        results = response.body
+        # New API wraps in {"results": [...]}
+        if isinstance(results, dict):
+            results = results.get("results", [])
+
         accounts = []
-        for acct in response.body:
-            # Get balances for each account
-            balances = {}
+        for acct in results:
+            # Get cash from balances endpoint
+            cash = 0.0
             try:
-                bal_resp = self._client.account_information.get_user_account_balance(
+                bal_resp = self._client.account_information.get_account_balances_v2(
                     user_id=self._user_id,
                     user_secret=self._user_secret,
                     account_id=acct["id"],
                 )
-                for bal in bal_resp.body:
-                    if bal.get("currency", {}).get("code") == "USD":
-                        balances[bal.get("type", "")] = bal.get("amount", 0)
+                bal = bal_resp.body
+                cash_list = bal.get("cash", [])
+                for c in cash_list:
+                    if c.get("currency") == "USD":
+                        cash = float(c.get("amount", 0) or 0)
             except Exception:
                 pass
 
-            cash = balances.get("CASH", 0) or 0
-            total = sum(balances.values()) if balances else 0
+            net_value = acct.get("net_value", {})
+            total = float(net_value.get("amount", 0) or 0) if isinstance(net_value, dict) else 0
+
+            # Derive account type from display_name
+            display_name = acct.get("display_name", "")
+            raw_type = acct.get("raw_type", "")
+            account_type = _derive_account_type(display_name, raw_type)
 
             accounts.append(BrokerAccount(
                 broker_account_id=acct["id"],
-                account_type=acct.get("type", "unknown").lower(),
-                account_name=acct.get("name"),
-                cash_balance=float(cash),
-                total_value=float(total) if total else float(cash),
-                can_trade=acct.get("trading_enabled", False),
+                account_type=account_type,
+                account_name=display_name or acct.get("masked_account_number", "Account"),
+                cash_balance=cash,
+                total_value=total if total else cash,
+                can_trade=True,
             ))
         return accounts
 
     async def get_positions(self, account_id: str) -> list[BrokerPosition]:
-        response = self._client.account_information.get_user_account_positions(
+        response = self._client.account_information.get_all_account_positions(
             user_id=self._user_id,
             user_secret=self._user_secret,
             account_id=account_id,
         )
 
+        body = response.body
+        if isinstance(body, dict):
+            items = body.get("results", [])
+        else:
+            items = body if isinstance(body, list) else []
+
         positions = []
-        for pos in response.body:
-            symbol_info = pos.get("symbol", {})
-            ticker = symbol_info.get("symbol", {}).get("symbol", "")
+        for pos in items:
+            # Skip cash equivalents (money market funds etc)
+            if pos.get("cash_equivalent"):
+                continue
+
+            instrument = pos.get("instrument", {})
+            ticker = instrument.get("symbol", "") or instrument.get("raw_symbol", "")
             if not ticker:
-                ticker = symbol_info.get("description", "UNKNOWN")
+                ticker = instrument.get("description", "UNKNOWN")
 
             units = float(pos.get("units", 0) or 0)
             price = float(pos.get("price", 0) or 0)
-            avg_cost = float(pos.get("average_purchase_price", 0) or 0)
-            market_value = units * price if units and price else 0
+            avg_cost = float(pos.get("cost_basis", 0) or 0)
+            market_value = units * price
 
             positions.append(BrokerPosition(
                 ticker=ticker,
@@ -96,8 +118,6 @@ class SnapTradeAdapter(BrokerAdapter):
         return positions
 
     async def get_quote(self, ticker: str) -> BrokerQuote:
-        # SnapTrade doesn't have a direct quote endpoint,
-        # use the market data symbols endpoint
         try:
             response = self._client.reference_data.get_symbol_by_ticker(
                 ticker=ticker,
@@ -133,7 +153,6 @@ class SnapTradeAdapter(BrokerAdapter):
         order_type: str = "market",
         limit_price: float | None = None,
     ) -> BrokerOrderResult:
-        # Look up the universal symbol ID
         search_resp = self._client.reference_data.symbol_search(
             substring=ticker,
         )
@@ -186,3 +205,19 @@ class SnapTradeAdapter(BrokerAdapter):
             end_date=end_date.strftime("%Y-%m-%d"),
         )
         return [dict(t) for t in response.body]
+
+
+def _derive_account_type(display_name: str, raw_type: str) -> str:
+    """Derive a normalized account type from SnapTrade display name."""
+    name_lower = display_name.lower()
+    if "roth" in name_lower:
+        return "roth_ira"
+    if "traditional" in name_lower or "rollover" in name_lower:
+        return "traditional_ira"
+    if "401k" in name_lower or "401(k)" in name_lower:
+        return "401k"
+    if "529" in name_lower:
+        return "529"
+    if "hsa" in name_lower:
+        return "hsa"
+    return "taxable"
